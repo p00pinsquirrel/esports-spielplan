@@ -1,6 +1,6 @@
 {
  "cs | CCT Europe | Series #16 2026 | Stufe c": {
-  "matches": 16,
+  "matches": 15,
   "angezeigt": false
  },
  "cs | CROSSFIRE | Season 7 2026 | Stufe d": {
@@ -55,8 +55,12 @@
   "matches": 2,
   "angezeigt": false
  },
+ "val | Red Bull Home Ground | 2026 | Stufe b": {
+  "matches": 25,
+  "angezeigt": false
+ },
  "val | Spike Series | Convergence EMEA - DACH 2026 | Stufe d": {
-  "matches": 2,
+  "matches": 1,
   "angezeigt": false
  },
  "val | VALORANT Radiant International Invitational | 2026 | Stufe c": {
