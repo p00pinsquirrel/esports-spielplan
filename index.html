@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Esports-Spielplan</title>
+<meta name="claude:search" content="Ein Esports-Spielplan, der Matches aus Counter-Strike 2, Valorant und League of Legends in einer Zeitleiste in deutscher Zeit zeigt. Oben ein Tagesstreifen mit farbigen Punkten pro Spiel, darunter die Matches mit großen Uhrzeiten; ein Klick öffnet Details mit Stream- und Match-Links. Filter nach Spiel und Lieblingsteams, orange Akzentfarbe. Ähnlich einer Kalender-Agenda oder einer Match-Übersicht wie bei HLTV.">
+<meta name="theme-color" content="#ff6b00">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: sporty, punchy, aber ruhig lesbar – ein Spielplan, kein Werbeplakat.
+   IDEA: die Anzeigetafel/Programmheft einer Arena: Tagesleiste wie Ticket-Abrisse.
+   PICTURE: der Tagesstreifen mit farbigen Spielpunkten + die Liste mit großen Uhrzeiten.
+   COLOUR and TYPE: Orange #ff6b00 als Bühne, CS blau, VAL rot, LoL türkis; Barlow Condensed für Zeiten.
+   LAYOUT: orange Kopfband mit Filtern und Tagen, darunter eine Spalte Matches, Details als Bottom-Sheet. */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f2,#111214);--card:light-dark(#ffffff,#1b1d21);--ink:light-dark(#17181b,#f2f0ec);--mute:light-dark(#686b73,#9c9ea6);--line:light-dark(#e7e3dd,#2c2f36);--or:#ff6b00;--dk:#1c1006;--cs:#4f7cff;--val:#ff4655;--lol:#0aae9f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding-inline:max(4vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--or);color:var(--dk);padding-top:clamp(18px,4vw,32px);padding-bottom:14px}
+.top h1{font:700 clamp(32px,7vw,46px)/1.05 'Barlow Condensed',sans-serif;margin:0;text-wrap:balance}
+.sub{margin:4px 0 14px;font-size:14px;font-weight:500;opacity:.8}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:2px solid var(--dk);background:transparent;color:var(--dk);font-weight:700}
+.chip[aria-pressed=true]{background:var(--dk);color:#fff}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.strip{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 0 6px;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.day{flex:none;width:58px;min-height:76px;scroll-snap-align:start;border:0;border-radius:14px;background:rgba(255,255,255,.38);color:var(--dk);display:grid;justify-items:center;align-content:center;gap:2px;padding:6px 0}
+.day .w{font-size:13px;font-weight:600}
+.day .n{font:700 24px/1 'Barlow Condensed',sans-serif}
+.day[aria-current=true]{background:var(--dk);color:#fff}
+.day.past{opacity:.7}
+.dots{display:flex;gap:3px;height:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1px rgba(255,255,255,.6)}
+</style>
+<header class="top">
+  <div class="wrap">
+    <h1>Esports-Spielplan</h1>
+    <p class="sub" id="sub">CS2 · VALORANT · League of Legends – deutsche Zeit</p>
+    <div class="chips" id="chips" role="group" aria-label="Filter"></div>
+    <nav class="strip" id="strip" aria-label="Tage"></nav>
+  </div>
+</header>
+
+<style>
+main{padding-top:18px;padding-bottom:48px}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:3px}
+.seg button{border:0;background:transparent;min-height:40px;padding:0 16px;border-radius:9px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--or);color:var(--dk)}
+.today{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:22px 0 10px;letter-spacing:.2px}
+h2:first-child{margin-top:4px}
+h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
+.m{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;transition:transform .15s}
+.m:active{transform:scale(.985)}
+.t{font:700 25px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.teams{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.teams .vs{color:var(--mute);font-weight:500;margin:0 5px}
+.fav{color:var(--or)}
+.lg{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tag{font-style:normal;font-weight:700;font-size:12px;padding:1px 6px;border-radius:5px;color:#fff;background:var(--c);margin-right:6px}
+.st{text-align:right;font-size:14px;color:var(--mute);white-space:nowrap}
+.st b{font:700 20px 'Barlow Condensed',sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.live{display:inline-block;background:#e5242b;color:#fff;font-weight:700;font-size:12px;border-radius:5px;padding:1px 6px;margin-bottom:2px;animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.55}}
+.m.done .t{color:var(--mute)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--mute)}
+.empty button{margin-top:10px;border:0;background:var(--or);color:var(--dk);border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:26px;text-align:center}
+</style>
+<main class="wrap">
+  <div class="bar">
+    <div class="seg" id="seg" role="group" aria-label="Ansicht">
+      <button data-view="two">2 Wochen</button><button data-view="month">Monat</button><button data-view="day">Tag</button>
+    </div>
+    <button class="today" id="today">Heute</button>
+  </div>
+  <div id="list" aria-live="polite"></div>
+  <p class="note" id="note"></p>
+</main>
+
+<style>
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;visibility:hidden;transition:opacity .2s}
+.scrim.open{opacity:1;visibility:visible}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;max-height:88vh;overflow:auto;background:var(--card);color:var(--ink);border-radius:22px 22px 0 0;padding:10px 20px calc(22px + env(safe-area-inset-bottom));transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility .25s}
+.sheet.open{transform:none;visibility:visible}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.x{position:absolute;right:12px;top:10px;width:44px;height:44px;border:0;background:transparent;font-size:26px;color:var(--mute)}
+.sh-lg{font-size:14px;color:var(--mute);padding-right:44px}
+.vsb{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px;margin:18px 0}
+.tm{display:grid;justify-items:center;gap:6px;text-align:center;font-weight:600}
+.badge{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#fff;font:700 18px 'Barlow Condensed',sans-serif}
+.tm.isfav .badge{box-shadow:0 0 0 3px var(--card),0 0 0 6px var(--or)}
+.score{font:700 40px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.score.up{font-size:22px;color:var(--mute)}
+.facts{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;font-size:15px;margin:0 0 18px}
+.facts dt{color:var(--mute)}.facts dd{margin:0;font-weight:600}
+.btns{display:grid;gap:8px}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;border-radius:12px;font-weight:700;text-decoration:none;text-align:center;padding:0 14px}
+.btn.pri{background:var(--or);color:var(--dk)}
+.btn.sec{border:2px solid var(--line);color:var(--ink)}
+.more{font-size:14px;color:var(--mute);margin-top:6px}
+.more a{color:var(--ink)}
+.badge.q{background:var(--line);color:var(--mute)}
+.tbd{color:var(--mute);font-style:italic}
+.rh{font:700 18px 'Barlow Condensed',sans-serif;margin:22px 0 8px}
+.ros{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.ros ol{margin:6px 0 0;padding-left:20px;font-size:15px}
+.ros li{padding:2px 0}.ros li span{color:var(--mute);font-size:13px;margin-left:6px}
+</style>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT" aria-hidden="true">
+  <div class="grab"></div>
+  <button class="x" id="close" aria-label="Schließen">×</button>
+  <div id="shBody"></div>
+</section>
+
+<script>
+{
+const TZ='Europe/Berlin';
+const fKey=new Intl.DateTimeFormat('en-CA',{timeZone:TZ,year:'numeric',month:'2-digit',day:'2-digit'});
+const fTime=new Intl.DateTimeFormat('de-DE',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const fWd=new Intl.DateTimeFormat('de-DE',{timeZone:TZ,weekday:'short'});
+const fNum=new Intl.DateTimeFormat('de-DE',{timeZone:TZ,day:'numeric'});
+const fLong=new Intl.DateTimeFormat('de-DE',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+const key=d=>fKey.format(d);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const G={
+  cs:{n:'CS2',c:'var(--cs)',link:'https://www.hltv.org/matches',site:'HLTV'},
+  val:{n:'VAL',c:'var(--val)',link:'https://www.vlr.gg/matches',site:'VLR.gg'},
+  lol:{n:'LoL',c:'var(--lol)',link:'https://lolesports.com/en-US/schedule',site:'LoL Esports'}
+};
+const FAV={lol:['T1'],cs:['Vitality'],val:['Gentle Mates','T1']};
+const STREAM={pgl:'https://www.twitch.tv/pgl',lck:'https://www.twitch.tv/lck',lec:'https://www.twitch.tv/lec',lcs:'https://www.twitch.tv/lcs',lpl:'https://www.twitch.tv/lpl',vct:'https://www.twitch.tv/valorant',blast:'https://www.twitch.tv/blastpremier',esl:'https://www.twitch.tv/eslcs'};
+const ACR={'Gen.G':'GEN','G2 Esports':'G2','Fnatic':'FNC','Vitality':'VIT','FaZe':'FAZE','MOUZ':'MOUZ','Spirit':'SPR','NaVi':'NAVI','Falcons':'FAL','Gentle Mates':'M8','Team Heretics':'TH','Team Liquid':'TL','Paper Rex':'PRX','Sentinels':'SEN','EDward Gaming':'EDG','FunPlus Phoenix':'FPX','JD Gaming':'JDG','Bilibili Gaming':'BLG',"Anyone's Legend":'AL','Weibo Gaming':'WBG','Top Esports':'TES','Karmine Corp':'KC','Movistar KOI':'MKOI','Cloud9':'C9','FlyQuest':'FLY','Hanwha Life':'HLE','KT Rolster':'KT'};
+
+/* Beispieldaten: [Tag-Offset, Uhrzeit oder 'r±Min', Spiel, Liga, Phase, Tier, Bo, Team 1, Team 2, Stream] */
+const S=[
+ [-2,'17:00','lol','LEC','Winter · Woche 1','a',1,'G2 Esports','Fnatic','lec'],
+ [-2,'20:30','cs','CS2 Major','Stage 3 · Runde 5','s',3,'Vitality','FaZe','pgl'],
+ [-1,'09:00','lol','LCK','Cup · Gruppenphase','a',3,'T1','Gen.G','lck'],
+ [-1,'14:00','cs','CS2 Major','Playoffs · Viertelfinale','s',3,'Vitality','MOUZ','pgl'],
+ [-1,'18:00','val','VCT EMEA','Kickoff · Runde 1','s',3,'Gentle Mates','Team Heretics','vct'],
+ [0,'r-210','lol','LPL','Demacia Cup · Viertelfinale','a',3,'JD Gaming','Bilibili Gaming','lpl'],
+ [0,'r-70','val','VCT Pacific','Kickoff · Runde 1','s',3,'T1','Paper Rex','vct'],
+ [0,'r+95','cs','CS2 Major','Playoffs · Halbfinale','s',3,'Vitality','Spirit','pgl'],
+ [0,'r+250','lol','LEC','Winter · Woche 1','a',1,'Karmine Corp','Movistar KOI','lec'],
+ [0,'r+420','lol','LCS','Lock-In · Woche 1','a',1,'Cloud9','Team Liquid','lcs'],
+ [1,'09:00','lol','LCK','Cup · Gruppenphase','a',3,'T1','DRX','lck'],
+ [1,'14:00','cs','CS2 Major','Playoffs · Halbfinale','s',3,'FaZe','NaVi','pgl'],
+ [2,'14:00','cs','CS2 Major','Playoffs · Finale','s',5,null,null,'pgl'],
+ [1,'17:00','val','VCT EMEA','Kickoff · Runde 2','s',3,'Fnatic','Team Liquid','vct'],
+ [1,'18:00','lol','LEC','Winter · Woche 1','a',1,'G2 Esports','Karmine Corp','lec'],
+ [1,'22:00','val','VCT Americas','Kickoff · Runde 1','s',3,'Sentinels','G2 Esports','vct'],
+ [2,'10:00','val','VCT China','Kickoff · Runde 1','s',3,'EDward Gaming','FunPlus Phoenix','vct'],
+ [2,'11:00','lol','LPL','Demacia Cup · Halbfinale','a',5,"Anyone's Legend",'Weibo Gaming','lpl'],
+ [2,'15:30','cs','ESL Pro League','Gruppe A','a',3,'Vitality','NaVi','esl'],
+ [3,'12:00','lol','LCK','Cup · Gruppenphase','a',3,'Gen.G','Hanwha Life','lck'],
+ [3,'18:00','val','VCT EMEA','Kickoff · Runde 2','s',3,'Gentle Mates','Fnatic','vct'],
+ [3,'18:30','cs','ESL Pro League','Gruppe B','a',3,'FaZe','MOUZ','esl'],
+ [4,'10:00','val','VCT Pacific','Kickoff · Runde 2','s',3,'DRX','T1','vct'],
+ [4,'18:00','lol','LEC','Winter · Woche 2','a',1,'Fnatic','Karmine Corp','lec'],
+ [5,'16:00','cs','ESL Pro League','Gruppe A','a',3,'Spirit','G2 Esports','esl'],
+ [5,'23:00','lol','LCS','Lock-In · Woche 1','a',1,'Team Liquid','FlyQuest','lcs'],
+ [7,'09:00','lol','LCK','Cup · Gruppenphase','a',3,'T1','KT Rolster','lck'],
+ [7,'10:00','lol','LPL','Demacia Cup · Finale','a',5,'Bilibili Gaming','Top Esports','lpl'],
+ [7,'19:00','cs','ESL Pro League','Playoffs · Viertelfinale','a',3,'Vitality','Falcons','esl'],
+ [8,'18:00','val','VCT EMEA','Kickoff · Runde 3','s',3,'Team Heretics','Fnatic','vct'],
+ [8,'18:00','lol','LEC','Winter · Woche 2','a',1,'G2 Esports','Movistar KOI','lec'],
+ [9,'11:00','val','VCT Pacific','Kickoff · Runde 3','s',3,'Paper Rex','DRX','vct'],
+ [10,'14:00','cs','BLAST Bounty','Runde 1','a',3,'Vitality','MOUZ','blast'],
+ [11,'12:00','lol','LCK','Cup · Gruppenphase','a',3,'DRX','Gen.G','lck'],
+ [11,'20:00','val','VCT EMEA','Kickoff · Runde 3','s',3,'Gentle Mates','Team Liquid','vct'],
+ [12,'18:00','lol','LEC','Winter · Woche 3','a',1,'G2 Esports','Fnatic','lec'],
+ [13,'09:00','lol','LCK','Cup · Gruppenphase','a',3,'T1','Hanwha Life','lck'],
+ [13,'17:00','cs','BLAST Bounty','Runde 1','a',3,'Spirit','FaZe','blast'],
+ [15,'09:00','lol','LCK','Cup · Gruppenphase','a',3,'T1','Gen.G','lck'],
+ [16,'18:00','val','VCT EMEA','Kickoff · Playoffs','s',3,'Gentle Mates','Team Heretics','vct'],
+ [18,'18:00','lol','LEC','Winter · Woche 3','a',1,'Karmine Corp','G2 Esports','lec'],
+ [20,'15:00','cs','IEM','Gruppenphase','s',3,'Vitality','G2 Esports','esl'],
+ [22,'10:00','val','VCT Pacific','Kickoff · Playoffs','s',3,'T1',null,'vct'],
+ [24,'18:00','val','VCT EMEA','Kickoff · Finale','s',5,null,null,'vct'],
+ [25,'09:00','lol','LCK','Cup · Playoffs','a',5,null,null,'lck'],
+ [27,'16:00','cs','IEM','Playoffs · Halbfinale','s',3,null,null,'esl'],
+ [29,'17:00','lol','LEC','Winter · Playoffs','a',3,null,null,'lec']
+];
+const ROLES={lol:['Top','Jungle','Mid','ADC','Support'],cs:[],val:[]};
+const roster=(game,t)=>t.name?[1,2,3,4,5].map(n=>({name:'Spieler '+n,role:ROLES[game][n-1]||null})):null;
+const T0=Date.now();
+const [Y,M,D]=key(new Date(T0)).split('-').map(Number);
+const at=(off,hm)=>{const [h,mi]=hm.split(':').map(Number);return new Date(Date.UTC(Y,M-1,D+off,h-1,mi))};
+const GAMEMIN=50*60000;
+
+/* Gleiches Format, das später das GitHub-Skript aus PandaScore erzeugt */
+function build(){
+  const now=Date.now();
+  return S.map((r,i)=>{
+    const [off,tm,game,league,stage,tier,bo,a,b,st]=r;
+    const start=tm[0]==='r'?new Date(Math.round((T0+Number(tm.slice(1))*60000)/300000)*300000):at(off,tm);
+    const s=start.getTime(),need=Math.ceil(bo/2);
+    let status='not_started',score=null;
+    if(now>=s+bo*GAMEMIN*0.85){status='finished';const lose=bo===1?0:(i%3?1:0);score=i%2?[lose,need]:[need,lose]}
+    else if(now>=s){status='running';const p=Math.min(Math.floor((now-s)/GAMEMIN),bo-1);const x=Math.min(Math.ceil(p/2),need-1);score=[x,Math.min(p-x,need-1)]}
+    const tm2=n=>n?{name:n,acr:ACR[n]||n}:{name:null,acr:null};
+    const teams=[tm2(a),tm2(b)];
+    return {id:'m'+i,game,league,stage,tier,bo,start:start.toISOString(),status,score,teams,
+      rosters:teams.map(t=>roster(game,t)),
+      streams:[{url:STREAM[st],lang:'en',main:true}],link:G[game].link};
+  });
+}
+let data=[],updated=null,sample=true,lastLoad=0;
+
+const low=s=>String(s||'').toLowerCase();
+const isFav=(m,t)=>!!t.name&&FAV[m.game].some(f=>{const n=low(t.name),a=low(t.acr);f=low(f);return n===f||a===f||n.split(/\s+/).includes(f)||(f.length>3&&n.includes(f))});
+const hasFav=m=>m.teams.some(t=>isFav(m,t));
+const todayKey=()=>key(new Date());
+const st={games:{cs:true,val:true,lol:true},fav:false,view:'two',day:todayKey()};
+const VIEWS={two:14,month:31};
+try{const s=JSON.parse(localStorage.getItem('esp.v1')||'{}');if(s.games)st.games=Object.assign(st.games,s.games);if(typeof s.fav==='boolean')st.fav=s.fav;if(s.view==='month')st.view='month'}catch(e){}
+const save=()=>{try{localStorage.setItem('esp.v1',JSON.stringify({games:st.games,fav:st.fav,view:st.view}))}catch(e){}};
+
+const visible=()=>data.filter(m=>st.games[m.game]&&(!st.fav||hasFav(m))).sort((x,y)=>x.start.localeCompare(y.start));
+const byDay=list=>list.reduce((o,m)=>{(o[key(new Date(m.start))]??=[]).push(m);return o},{});
+
+function rel(ms){
+  const d=ms-Date.now(),a=Math.abs(d);if(a<60000)return 'jetzt';
+  const mins=Math.round(a/60000),h=Math.floor(mins/60),mm=mins%60;
+  const txt=h>=48?Math.round(h/24)+' Tagen':(h?h+' Std ':'')+(mm&&h<10?mm+' Min':'');
+  return (d>0?'in ':'vor ')+txt.trim();
+}
+
+const $=id=>document.getElementById(id);
+const chips=$('chips'),strip=$('strip'),list=$('list');
+
+function renderChips(){
+  chips.innerHTML=Object.entries(G).map(([k,g])=>`<button class="chip" data-game="${k}" aria-pressed="${st.games[k]}" style="--c:${g.c}"><i></i>${k==='val'?'VALORANT':k==='lol'?'League of Legends':'CS2'}</button>`).join('')
+   +`<button class="chip" data-fav aria-pressed="${st.fav}">★ Nur Favoriten</button>`;
+}
+
+function renderStrip(scroll){
+  const groups=byDay(visible()),tk=todayKey();let h='';
+  for(let off=-2;off<=30;off++){
+    const d=at(off,'12:00'),k=key(d),games=[...new Set((groups[k]||[]).map(m=>m.game))];
+    h+=`<button class="day${k<tk?' past':''}" data-day="${k}" aria-current="${st.view==='day'&&k===st.day}" aria-label="${esc(fLong.format(d))}, ${(groups[k]||[]).length} Matches">
+      <span class="w">${k===tk?'Heute':esc(fWd.format(d).replace('.',''))}</span><span class="n">${esc(fNum.format(d))}</span>
+      <span class="dots">${games.map(g=>`<i style="--c:${G[g].c}"></i>`).join('')}</span></button>`;
+  }
+  strip.innerHTML=h;
+  if(scroll){const el=strip.querySelector('[aria-current=true]')||strip.querySelector(`[data-day="${tk}"]`);el&&el.scrollIntoView({inline:'center',block:'nearest'})}
+}
+
+function row(m){
+  const [a,b]=m.teams,tn=t=>!t.name?'<span class="tbd">TBD</span>':isFav(m,t)?`<span class="fav">★ ${esc(t.name)}</span>`:esc(t.name);
+  let s;
+  if(m.status==='running')s=`<span class="live">LIVE</span>`+(m.score?`<br><b>${+m.score[0]}:${+m.score[1]}</b>`:'');
+  else if(m.status==='finished')s=m.score?`<b>${+m.score[0]}:${+m.score[1]}</b>`:'Beendet';
+  else if(m.status==='postponed')s='Verschoben';
+  else s=`Bo${m.bo}`;
+  return `<button class="m${m.status==='finished'?' done':''}" data-id="${esc(m.id)}">
+    <span class="t">${esc(fTime.format(new Date(m.start)))}</span>
+    <span><span class="teams">${tn(a)}<span class="vs">vs</span>${tn(b)}</span>
+    <span class="lg"><i class="tag" style="--c:${G[m.game].c}">${G[m.game].n}</i>${esc(m.league)}${m.stage?' · '+esc(m.stage):''}</span></span>
+    <span class="st">${s}</span></button>`;
+}
+const head=(k,n)=>{const d=new Date(k+'T12:00:00Z'),tk=todayKey();const lab=k===tk?'Heute':k===key(new Date(Date.now()+864e5))?'Morgen':'';
+  return `<h2>${lab?lab+' · ':''}${esc(fLong.format(d))}<small>${n} ${n===1?'Match':'Matches'}</small></h2>`};
+
+function renderList(){
+  const groups=byDay(visible());
+  if(st.view==='day'){
+    const ms=groups[st.day]||[];
+    if(ms.length){list.innerHTML=head(st.day,ms.length)+ms.map(row).join('');return}
+    const next=Object.keys(groups).sort().find(k=>k>st.day);
+    list.innerHTML=head(st.day,0)+`<div class="empty">Keine Matches an diesem Tag${st.fav?' mit deinen Favoriten':''}.${next?`<br><button data-day="${next}">Zum nächsten Spieltag: ${esc(fLong.format(new Date(next+'T12:00:00Z')))}</button>`:''}</div>`;
+  }else{
+    const tk=todayKey(),end=key(new Date(Date.now()+VIEWS[st.view]*864e5)),ks=Object.keys(groups).sort().filter(k=>k>=tk&&k<end);
+    const more=st.view==='two'&&Object.keys(groups).some(k=>k>=end)?`<div class="empty"><button data-view="month">Weiter bis in den nächsten Monat</button></div>`:'';
+    list.innerHTML=ks.length?ks.map(k=>head(k,groups[k].length)+groups[k].map(row).join('')).join('')+more:`<div class="empty">In diesem Zeitraum keine passenden Matches.</div>`+more;
+  }
+}
+
+function renderSeg(){for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.view===st.view)}
+function render(scroll){renderChips();renderStrip(scroll);renderSeg();renderList()}
+
+/* Detail-Sheet */
+const sheet=$('sheet'),scrim=$('scrim');let lastFocus=null;
+function open(id){
+  const m=data.find(x=>x.id===id);if(!m)return;
+  const g=G[m.game],d=new Date(m.start),[a,b]=m.teams;
+  const team=t=>t.name?`<div class="tm${isFav(m,t)?' isfav':''}"><span class="badge" style="--c:${g.c}">${esc(t.acr)}</span>${esc(t.name)}</div>`
+    :`<div class="tm"><span class="badge q">?</span><span class="tbd">Noch offen</span></div>`;
+  const ros=(m.rosters||[]).some(Boolean)?`<h3 class="rh">Gemeldete Lineups</h3><div class="ros">${m.teams.map((t,i)=>`<div><b>${t.name?esc(t.name):'TBD'}</b>${m.rosters[i]?`<ol>${m.rosters[i].map(p=>`<li>${esc(p.name)}${p.role?`<span>${esc(p.role)}</span>`:''}</li>`).join('')}</ol>`:'<p class="more">Steht noch nicht fest</p>'}</div>`).join('')}</div>
+    <p class="more">Kader, den das Team fürs Turnier gemeldet hat. Stand-ins sind möglich; wer wirklich gespielt hat, steht nach dem Match auf ${esc(g.site)}. (Beispielnamen)</p>`:'';
+  const sc=m.score?`<div class="score">${+m.score[0]}:${+m.score[1]}</div>`:`<div class="score up">vs</div>`;
+  const link=m.link||g.link;
+  const stTxt={running:'Läuft gerade',finished:'Beendet',not_started:'Startet '+rel(d.getTime()),canceled:'Abgesagt',postponed:'Verschoben'}[m.status];
+  const main=m.streams.find(s=>s.main)||m.streams[0],others=m.streams.filter(s=>s!==main);
+  const host=u=>u.replace(/^https?:\/\/(www\.)?/,'');
+  $('shBody').innerHTML=`
+    <div class="sh-lg"><i class="tag" style="--c:${g.c}">${g.n}</i>${esc(m.league)}${m.serie&&m.serie!==m.league?' · '+esc(m.serie):''}</div>
+    <h2 id="shT" style="margin:6px 0 0">${esc(m.stage||m.league)}</h2>
+    <div class="vsb">${team(a)}${sc}${team(b)}</div>
+    <dl class="facts"><dt>Datum</dt><dd>${esc(fLong.format(d))}</dd><dt>Uhrzeit</dt><dd>${esc(fTime.format(d))} Uhr</dd>
+      <dt>Format</dt><dd>Best of ${m.bo}</dd><dt>Status</dt><dd>${m.status==='running'?'<span class="live">LIVE</span> ':''}${esc(stTxt)}</dd></dl>
+    <div class="btns">
+      ${main?`<a class="btn pri" href="${esc(main.url)}" target="_blank" rel="noopener">▶ Stream auf ${esc(host(main.url))}</a>`:''}
+      <a class="btn sec" href="${esc(link)}" target="_blank" rel="noopener">Match auf ${esc(g.site)} ansehen ↗</a>
+    </div>
+    ${ros}
+    ${others.length?`<p class="more">Weitere Streams: ${others.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc((s.lang||host(s.url)).toUpperCase())}</a>`).join(' · ')}</p>`:''}`;
+  lastFocus=document.activeElement;
+  sheet.classList.add('open');scrim.classList.add('open');sheet.setAttribute('aria-hidden','false');
+  $('close').focus();
+}
+function close(){sheet.classList.remove('open');scrim.classList.remove('open');sheet.setAttribute('aria-hidden','true');lastFocus&&lastFocus.focus()}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-day]');if(!t)return;
+  if(t.dataset.game){const k=t.dataset.game;st.games[k]=!st.games[k];if(!Object.values(st.games).some(Boolean))st.games[k]=true;save();render()}
+  else if('fav' in t.dataset){st.fav=!st.fav;save();render()}
+  else if(t.dataset.day){st.day=t.dataset.day;st.view='day';save();render(true);window.scrollTo({top:0,behavior:'smooth'})}
+  else if(t.dataset.view){st.view=t.dataset.view;save();render(true)}
+  else if(t.dataset.id)open(t.dataset.id);
+  else if(t.id==='close')close();
+  else if(t.id==='today'){st.day=todayKey();st.view='day';save();render(true)}
+});
+scrim.addEventListener('click',close);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&sheet.classList.contains('open'))return close();
+  if(sheet.classList.contains('open')||st.view!=='day')return;
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    const days=[...strip.querySelectorAll('.day')].map(b=>b.dataset.day),i=days.indexOf(st.day),j=i+(e.key==='ArrowRight'?1:-1);
+    if(days[j]){st.day=days[j];render(true)}
+  }
+});
+
+/* Echte Daten aus data/matches.json (vom GitHub-Skript); ohne Datei: Beispieldaten */
+function setInfo(){
+  let s,n;
+  if(sample){s='Beispieldaten, erzeugt '+fTime.format(new Date(T0))+' Uhr';n='Prototyp mit Beispieldaten · echte Termine kommen automatisch von PandaScore'}
+  else{const u=new Date(updated),old=Date.now()-u>2*36e5;s='Stand '+(key(u)===todayKey()?'':fWd.format(u)+' ')+fTime.format(u)+' Uhr'+(old?' · ⚠ länger nicht aktualisiert':'');n='Daten: PandaScore · Update etwa alle 30 Minuten'}
+  $('sub').textContent='CS2 · VALORANT · LoL – deutsche Zeit · '+s;$('note').textContent=n;
+}
+async function load(first){
+  lastLoad=Date.now();
+  try{
+    const r=await fetch('data/matches.json?t='+Date.now(),{cache:'no-store'});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();if(!Array.isArray(j.matches))throw new Error('Format');
+    data=j.matches;updated=j.updated;sample=false;
+  }catch(e){if(sample)data=build()}
+  setInfo();
+  if(first)render(true);else{renderStrip(false);renderList()}
+}
+load(true);
+setInterval(()=>{if(sample){data=build();renderStrip(false);renderList()}else if(Date.now()-lastLoad>3e5)load()},60000);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>6e4)load()});
+}
+</script>
+</body>
+</html>
