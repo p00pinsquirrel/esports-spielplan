@@ -20,9 +20,9 @@ const seenLeagues = {}; // Übersicht aller gefundenen Wettbewerbe → data/leag
 const GAMES = {
   // CS2: nur Turniere der Stufe S und A (Majors, BLAST, IEM, PGL, ESL Pro League …)
   cs:  { slug: 'csgo', keep: m => ['s', 'a'].includes(m.tournament?.tier) },
-  // Valorant: VCT-Partnerligen (Americas, EMEA, Pacific, China) + Masters/Champions, keine Challengers
-  // (Challengers/LATAM-Finals laufen bei PandaScore auch unter "VCT", haben aber Stufe B/C)
-  val: { slug: 'valorant', keep: m => ['s', 'a'].includes(m.tournament?.tier) && !NOT_TIER1.test(text(m)) },
+  // Valorant: alles unter "VCT" (Partnerligen, Kickoffs inkl. Qualifier & Playoffs, Masters, Champions)
+  // + alle Turniere der Stufe S/A + das Radiant International Invitational; ohne Game Changers
+  val: { slug: 'valorant', keep: m => (m.league?.name === 'VCT' || ['s', 'a'].includes(m.tournament?.tier) || /radiant international/i.test(text(m))) && !/game changers/i.test(text(m)) },
   // LoL: LCK, LEC, LCS, LPL + First Stand, MSI, Worlds
   lol: { slug: 'lol', keep: m => /^(lck|lec|lcs|lpl)\b|first stand|msi|mid-season|worlds|world championship/i.test(m.league?.name || '') && !NOT_TIER1.test(text(m)) },
 };
