@@ -15,12 +15,14 @@ const MAX_TOURNAMENTS = 25; // für Lineups: höchstens so viele Turniere pro La
 // ---- Welche Wettbewerbe gezeigt werden: hier anpassen ----
 const text = m => [m.league?.name, m.serie?.full_name, m.tournament?.name].join(' ');
 const NOT_TIER1 = /challengers|ascension|game changers|academy|premier|qualifier|\bcl\b/i;
+const seenLeagues = {}; // Übersicht aller gefundenen Wettbewerbe → data/leagues.json (zum Feintunen der Filter)
 
 const GAMES = {
   // CS2: nur Turniere der Stufe S und A (Majors, BLAST, IEM, PGL, ESL Pro League …)
   cs:  { slug: 'csgo', keep: m => ['s', 'a'].includes(m.tournament?.tier) },
   // Valorant: VCT-Partnerligen (Americas, EMEA, Pacific, China) + Masters/Champions, keine Challengers
-  val: { slug: 'valorant', keep: m => (/\bvct\b|champions tour|masters|champions/i.test(text(m)) || m.tournament?.tier === 's') && !NOT_TIER1.test(text(m)) },
+  // (Challengers/LATAM-Finals laufen bei PandaScore auch unter "VCT", haben aber Stufe B/C)
+  val: { slug: 'valorant', keep: m => ['s', 'a'].includes(m.tournament?.tier) && !NOT_TIER1.test(text(m)) },
   // LoL: LCK, LEC, LCS, LPL + First Stand, MSI, Worlds
   lol: { slug: 'lol', keep: m => /^(lck|lec|lcs|lpl)\b|first stand|msi|mid-season|worlds|world championship/i.test(m.league?.name || '') && !NOT_TIER1.test(text(m)) },
 };
@@ -81,7 +83,11 @@ async function loadGame(game, { slug, keep }) {
     if (seen.has(m.id) || !startOf(m) || m.status === 'canceled') return false;
     seen.add(m.id);
     const s = t(m);
-    return s >= back && s <= ahead && keep(m);
+    if (s < back || s > ahead) return false;
+    const k = `${game} | ${m.league?.name} | ${m.serie?.full_name} | Stufe ${m.tournament?.tier}`;
+    const ok = keep(m);
+    (seenLeagues[k] ??= { matches: 0, angezeigt: ok }).matches++;
+    return ok;
   });
   console.log(`${game}: ${past.length} vergangen, ${running.length} laufend, ${upcoming.length} kommend geladen → ${list.length} behalten`);
   return list.map(m => normalize(m, game));
@@ -95,7 +101,7 @@ async function addRosters(matches) {
     try {
       const tour = await get(`/tournaments/${id}`);
       for (const r of tour.expected_roster || []) {
-        if (r.team?.id) byTeam.set(`${id}:${r.team.id}`, (r.players || []).map(p => ({ name: p.name, role: p.role || null })));
+        if (r.team?.id && r.players?.length) byTeam.set(`${id}:${r.team.id}`, r.players.map(p => ({ name: p.name, role: p.role || null })));
       }
     } catch (e) {
       console.warn(`Lineups für Turnier ${id} nicht verfügbar: ${e.message}`);
@@ -129,6 +135,8 @@ async function main() {
   matches.sort((a, b) => a.start.localeCompare(b.start));
   await mkdir('data', { recursive: true });
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), source: 'PandaScore', failed, matches }) + '\n');
+  const leagues = Object.fromEntries(Object.entries(seenLeagues).sort(([a], [b]) => a.localeCompare(b)));
+  await writeFile('data/leagues.json', JSON.stringify(leagues, null, 1) + '\n');
   console.log(`Fertig: ${matches.length} Matches, ${requests} API-Anfragen`);
 }
 
