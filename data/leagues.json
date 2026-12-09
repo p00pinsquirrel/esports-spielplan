@@ -61,22 +61,22 @@
  },
  "val | VALORANT Radiant International Invitational | 2026 | Stufe c": {
   "matches": 3,
-  "angezeigt": false
+  "angezeigt": true
  },
  "val | VCT | Americas Kickoff - LATAM Final 2027 | Stufe c": {
   "matches": 1,
-  "angezeigt": false
+  "angezeigt": true
  },
  "val | VCT | Americas Kickoff: Last Chance Qualifier 2027 | Stufe c": {
   "matches": 4,
-  "angezeigt": false
+  "angezeigt": true
  },
  "val | VCT | Pacific Kickoff: Japan - Qualifier 2027 | Stufe d": {
   "matches": 3,
-  "angezeigt": false
+  "angezeigt": true
  },
  "val | VCT | Pacific Kickoff: Southeast Asia - Qualifier 2027 | Stufe d": {
   "matches": 6,
-  "angezeigt": false
+  "angezeigt": true
  }
 }
