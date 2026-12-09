@@ -50,34 +50,15 @@ async function getPages(path, params, done) {
   return all;
 }
 
-// ---- Runde aus dem Match-Namen ("Grand final: A vs B") ins Deutsche ----
-const ROUNDS = [
-  [/\bgrand finals?\b/gi, 'Finale'],
-  [/\b(3rd|third)[- ]place( match| decider)?\b/gi, 'Spiel um Platz 3'],
-  [/\bsemi-?finals?\b/gi, 'Halbfinale'],
-  [/\bquarter-?finals?\b/gi, 'Viertelfinale'],
-  [/\bround of 16\b/gi, 'Achtelfinale'],
-  [/\bfinals?\b/gi, 'Finale'],
-  [/\bupper bracket\b/gi, 'Upper Bracket'],
-  [/\blower bracket\b/gi, 'Lower Bracket'],
-  [/\bopening match\b/gi, 'Eröffnungsspiel'],
-  [/\belimination match\b/gi, 'Ausscheidungsspiel'],
-  [/\bdecider( match)?\b/gi, 'Entscheidungsspiel'],
-  [/\bwinners?' match\b/gi, 'Winner-Match'],
-  [/\bround (\d+)\b/gi, 'Runde $1'],
-  [/\bgroup stage\b/gi, 'Gruppenphase'],
-  [/\bgroup ([a-z]|\d+)\b/gi, (_, g) => 'Gruppe ' + g.toUpperCase()],
-  [/\bweek (\d+)\b/gi, 'Woche $1'],
-  [/\bday (\d+)\b/gi, 'Tag $1'],
-];
-export function toGerman(text) {
-  let r = (text || '').trim();
-  for (const [re, de] of ROUNDS) r = r.replace(re, de);
-  return r.charAt(0).toUpperCase() + r.slice(1);
+// ---- Runde aus dem Match-Namen ("Grand final: A vs B" → "Grand Final") ----
+const SMALL = new Set(['of', 'vs', 'and', 'the']);
+export function pretty(text) {
+  return (text || '').trim().split(/\s+/).filter(Boolean)
+    .map((w, i) => i && SMALL.has(w.toLowerCase()) ? w.toLowerCase() : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
 }
 export function roundOf(name) {
   const i = (name || '').indexOf(':');
-  return i < 1 ? null : toGerman(name.slice(0, i));
+  return i < 1 ? null : pretty(name.slice(0, i));
 }
 
 // ---- Umwandeln in das schlanke Format der Webseite ----
@@ -95,11 +76,12 @@ export function normalize(m, game) {
     .map(s => ({ url: s.raw_url, lang: s.language || '', main: !!s.main, official: !!s.official }));
   return {
     id: `${game}-${m.id}`, game,
-    league: m.league?.name || '', serie: m.serie?.full_name || '', stage: toGerman(m.tournament?.name),
+    league: m.league?.name || '', serie: m.serie?.full_name || '', stage: pretty(m.tournament?.name),
     round: roundOf(m.name),
     tier: m.tournament?.tier || null, bo: m.number_of_games || 1,
     start: startOf(m), status: m.status, score, teams, streams,
-    tournamentId: m.tournament_id ?? m.tournament?.id ?? null, rosters: null,
+    tournamentId: m.tournament_id ?? m.tournament?.id ?? null, serieId: m.serie_id ?? m.serie?.id ?? null,
+    winner: m.winner_id ?? null, rosters: null,
   };
 }
 
@@ -145,6 +127,65 @@ async function addRosters(matches) {
   }
 }
 
+// ---- Turniere für den Bracket-Reiter ----
+const T_OUT = 'data/tournaments.json';
+const MAX_BRACKETS = 14;     // höchstens so viele Turniere pro Lauf
+const T_BACK = 21, T_AHEAD = 14; // Turniere, die vor ≤21 Tagen endeten bzw. in ≤14 Tagen starten
+
+async function tournamentMatches(id, slug) {
+  try { return await getPages(`/tournaments/${id}/matches`, {}, () => false); }
+  catch (e) {
+    if (!/^40[34]/.test(e.message)) throw e;
+    return await getPages(`/${slug}/matches`, { 'filter[tournament_id]': id }, () => false);
+  }
+}
+
+async function serieTournaments(sid) {
+  try { const s = await get(`/series/${sid}`); if (Array.isArray(s.tournaments)) return s.tournaments; } catch (e) { console.warn(`Serie ${sid}: ${e.message}`); }
+  try { return await get('/tournaments', { 'filter[serie_id]': sid, per_page: 50 }); } catch { return []; }
+}
+
+async function loadTournaments(matches) {
+  const now = Date.now(), from = now - T_BACK * 864e5, to = now + T_AHEAD * 864e5;
+  const rank = t => ({ s: 0, a: 1, b: 2, c: 3, d: 4 }[t] ?? 5);
+  // Ausgangspunkt: Turniere der angezeigten Matches, wichtigste zuerst
+  const seeds = new Map();
+  for (const m of matches) if (m.tournamentId && !seeds.has(m.tournamentId)) seeds.set(m.tournamentId, m);
+  const candidates = new Map(); // id → {game, serieId, meta}
+  for (const m of [...seeds.values()].sort((a, b) => rank(a.tier) - rank(b.tier))) {
+    candidates.set(m.tournamentId, { game: m.game, serieId: m.serieId });
+  }
+  // Andere Phasen derselben Serie (z. B. Swiss-Stages vor den Playoffs) dazunehmen
+  const series = [...new Set([...candidates.values()].map(c => c.serieId).filter(Boolean))].slice(0, 8);
+  for (const sid of series) {
+    const game = [...candidates.values()].find(c => c.serieId === sid).game;
+    for (const t of await serieTournaments(sid)) {
+      const b = Date.parse(t.begin_at || 0), e = Date.parse(t.end_at || t.begin_at || 0);
+      if (t.id && b <= to && (e || b) >= from) candidates.set(t.id, { ...(candidates.get(t.id) || { game, serieId: sid }), meta: t });
+    }
+  }
+  const out = [];
+  for (const [id, c] of [...candidates].slice(0, MAX_BRACKETS)) {
+    try {
+      const raw = await tournamentMatches(id, GAMES[c.game].slug);
+      if (!raw.length) continue;
+      const ms = raw.filter(m => m.status !== 'canceled').map(m => normalize(m, c.game)).filter(m => m.start)
+        .sort((a, b) => a.start.localeCompare(b.start));
+      const t0 = raw[0].tournament || c.meta || {};
+      out.push({
+        id, game: c.game, serieId: c.serieId,
+        league: raw[0].league?.name || ms[0]?.league || '', serie: raw[0].serie?.full_name || ms[0]?.serie || '',
+        name: pretty(t0.name || c.meta?.name || ''), tier: t0.tier || c.meta?.tier || null,
+        hasBracket: t0.has_bracket ?? c.meta?.has_bracket ?? null,
+        begin: ms[0]?.start || null, end: ms.at(-1)?.start || null, matches: ms,
+      });
+    } catch (e) { console.warn(`Turnier ${id} übersprungen: ${e.message}`); }
+  }
+  out.sort((a, b) => (a.begin || '').localeCompare(b.begin || ''));
+  console.log(`Turniere: ${out.length} (${out.map(t => `${t.league} ${t.name}: ${t.matches.length}`).join(', ')})`);
+  return out;
+}
+
 async function main() {
   if (!TOKEN) throw new Error('PANDASCORE_TOKEN fehlt (GitHub: Settings → Secrets and variables → Actions)');
   let previous = [];
@@ -164,6 +205,11 @@ async function main() {
   try { await addRosters(matches); } catch (e) { console.warn(`Lineups übersprungen: ${e.message}`); }
 
   matches.sort((a, b) => a.start.localeCompare(b.start));
+  try {
+    const tournaments = await loadTournaments(matches);
+    await mkdir('data', { recursive: true });
+    await writeFile(T_OUT, JSON.stringify({ updated: new Date().toISOString(), tournaments }) + '\n');
+  } catch (e) { console.warn(`Turniere übersprungen, alte Datei bleibt: ${e.message}`); }
   await mkdir('data', { recursive: true });
   await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), source: 'PandaScore', failed, matches }) + '\n');
   const leagues = Object.fromEntries(Object.entries(seenLeagues).sort(([a], [b]) => a.localeCompare(b)));

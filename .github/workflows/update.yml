@@ -5,6 +5,9 @@ on:
     # alle 30 Minuten (Minute 7 und 37, um die volle Stunde zu meiden, wenn GitHub überlastet ist)
     - cron: '7,37 * * * *'
   workflow_dispatch: # erlaubt den Start per Hand im Tab "Actions"
+  push: # läuft auch sofort, wenn sich Skript oder Workflow ändern
+    branches: [main]
+    paths: ['scripts/**', '.github/workflows/**']
 
 permissions:
   contents: write
