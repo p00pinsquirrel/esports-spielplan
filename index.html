@@ -277,9 +277,10 @@ function row(m){
   return `<button class="m${m.status==='finished'?' done':''}" data-id="${esc(m.id)}">
     <span class="t">${esc(fTime.format(new Date(m.start)))}</span>
     <span><span class="teams">${tn(a)}<span class="vs">vs</span>${tn(b)}</span>
-    <span class="lg"><i class="tag" style="--c:${G[m.game].c}">${G[m.game].n}</i>${isFinal(m)?'<i class="tag fin">Finale</i>':''}${esc(m.league)}${(m.round||m.stage)?' · '+esc(m.round||m.stage):''}</span></span>
+    <span class="lg"><i class="tag" style="--c:${G[m.game].c}">${G[m.game].n}</i>${isFinal(m)?'<i class="tag fin">Finale</i>':''}${esc([m.round||m.stage,ev(m)].filter(Boolean).join(' · '))}</span></span>
     <span class="st">${s}</span></button>`;
 }
+const ev=m=>(m.league+' '+(m.serie||'').replace(/\s*\b20\d\d\b\s*$/,'')).trim();
 const isFinal=m=>/^finale\b/i.test(m.round||'');
 const head=(k,n)=>{const d=new Date(k+'T12:00:00Z'),tk=todayKey();const lab=k===tk?'Heute':k===key(new Date(Date.now()+864e5))?'Morgen':'';
   return `<h2>${lab?lab+' · ':''}${esc(fLong.format(d))}<small>${n} ${n===1?'Match':'Matches'}</small></h2>`};
@@ -309,14 +310,14 @@ function open(id){
   const team=t=>t.name?`<div class="tm${isFav(m,t)?' isfav':''}"><span class="badge" style="--c:${g.c}">${esc(t.acr)}</span>${esc(t.name)}</div>`
     :`<div class="tm"><span class="badge q">?</span><span class="tbd">Noch offen</span></div>`;
   const ros=(m.rosters||[]).some(Boolean)?`<h3 class="rh">Gemeldete Lineups</h3><div class="ros">${m.teams.map((t,i)=>`<div><b>${t.name?esc(t.name):'TBD'}</b>${m.rosters[i]?`<ol>${m.rosters[i].map(p=>`<li>${esc(p.name)}${p.role?`<span>${esc(p.role)}</span>`:''}</li>`).join('')}</ol>`:'<p class="more">Steht noch nicht fest</p>'}</div>`).join('')}</div>
-    <p class="more">Kader, den das Team fürs Turnier gemeldet hat. Stand-ins sind möglich; wer wirklich gespielt hat, steht nach dem Match auf ${esc(g.site)}. (Beispielnamen)</p>`:'';
+    <p class="more">Kader, den das Team fürs Turnier gemeldet hat. Stand-ins sind möglich; wer wirklich gespielt hat, steht nach dem Match auf ${esc(g.site)}.${sample?' (Beispielnamen)':''}</p>`:'';
   const sc=m.score?`<div class="score">${+m.score[0]}:${+m.score[1]}</div>`:`<div class="score up">vs</div>`;
   const link=m.link||g.link;
   const stTxt={running:'Läuft gerade',finished:'Beendet',not_started:'Startet '+rel(d.getTime()),canceled:'Abgesagt',postponed:'Verschoben'}[m.status];
   const main=m.streams.find(s=>s.main)||m.streams[0],others=m.streams.filter(s=>s!==main);
   const host=u=>u.replace(/^https?:\/\/(www\.)?/,'');
   $('shBody').innerHTML=`
-    <div class="sh-lg"><i class="tag" style="--c:${g.c}">${g.n}</i>${esc(m.league)}${m.serie&&m.serie!==m.league?' · '+esc(m.serie):''}${m.round&&m.stage?' · '+esc(m.stage):''}</div>
+    <div class="sh-lg"><i class="tag" style="--c:${g.c}">${g.n}</i>${esc(ev(m))}${m.round&&m.stage?' · '+esc(m.stage):''}</div>
     <h2 id="shT" style="margin:6px 0 0">${esc(m.round||m.stage||m.league)}</h2>
     <div class="vsb">${team(a)}${sc}${team(b)}</div>
     <dl class="facts"><dt>Datum</dt><dd>${esc(fLong.format(d))}</dd><dt>Uhrzeit</dt><dd>${esc(fTime.format(d))} Uhr</dd>

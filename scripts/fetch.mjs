@@ -70,12 +70,14 @@ const ROUNDS = [
   [/\bweek (\d+)\b/gi, 'Woche $1'],
   [/\bday (\d+)\b/gi, 'Tag $1'],
 ];
-export function roundOf(name) {
-  const i = (name || '').indexOf(':');
-  if (i < 1) return null;
-  let r = name.slice(0, i).trim();
+export function toGerman(text) {
+  let r = (text || '').trim();
   for (const [re, de] of ROUNDS) r = r.replace(re, de);
   return r.charAt(0).toUpperCase() + r.slice(1);
+}
+export function roundOf(name) {
+  const i = (name || '').indexOf(':');
+  return i < 1 ? null : toGerman(name.slice(0, i));
 }
 
 // ---- Umwandeln in das schlanke Format der Webseite ----
@@ -93,7 +95,7 @@ export function normalize(m, game) {
     .map(s => ({ url: s.raw_url, lang: s.language || '', main: !!s.main, official: !!s.official }));
   return {
     id: `${game}-${m.id}`, game,
-    league: m.league?.name || '', serie: m.serie?.full_name || '', stage: m.tournament?.name || '',
+    league: m.league?.name || '', serie: m.serie?.full_name || '', stage: toGerman(m.tournament?.name),
     round: roundOf(m.name),
     tier: m.tournament?.tier || null, bo: m.number_of_games || 1,
     start: startOf(m), status: m.status, score, teams, streams,
