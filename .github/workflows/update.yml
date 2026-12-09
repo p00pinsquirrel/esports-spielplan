@@ -1,9 +1,7 @@
 name: Spielplan aktualisieren
 
 on:
-  schedule:
-    # alle 30 Minuten (Minute 7 und 37, um die volle Stunde zu meiden, wenn GitHub überlastet ist)
-    - cron: '7,37 * * * *'
+  # Takt kommt von cron-job.org (alle 10 Min) über workflow_dispatch; GitHubs eigener Zeitplan ist zu unzuverlässig
   workflow_dispatch: # erlaubt den Start per Hand im Tab "Actions"
   push: # läuft auch sofort, wenn sich Skript oder Workflow ändern
     branches: [main]

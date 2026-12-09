@@ -457,7 +457,7 @@ document.addEventListener('keydown',e=>{
 function setInfo(){
   let s,n;
   if(sample){s='sample data, generated '+fTime.format(new Date(T0));n='Preview with sample data · real fixtures come from PandaScore automatically'}
-  else{const u=new Date(updated),old=Date.now()-u>2*36e5;s='updated '+(key(u)===todayKey()?'':fWd.format(u)+' ')+fTime.format(u)+(old?' · ⚠ not updated for a while':'');n='Data: PandaScore (esports, updated about every 30 min) · Cycling: hand-maintained calendar, links to ProCyclingStats'}
+  else{const u=new Date(updated),old=Date.now()-u>2*36e5;s='updated '+(key(u)===todayKey()?'':fWd.format(u)+' ')+fTime.format(u)+(old?' · ⚠ not updated for a while':'');n='Data: PandaScore (esports, updated about every 10 min) · Cycling: hand-maintained calendar, links to ProCyclingStats'}
   $('sub').textContent='CS2 · VALORANT · LoL – German time · '+s;$('note').textContent=n;
 }
 const getJSON=async p=>{const r=await fetch(p+'?t='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error(r.status);return r.json()};
@@ -475,7 +475,7 @@ async function load(first){
   if(first)render(true);else render(false);
 }
 load(true);
-setInterval(()=>{if(sample){data=build();render(false)}else if(Date.now()-lastLoad>3e5)load()},60000);
+setInterval(()=>{if(sample){data=build();render(false)}else if(document.visibilityState==='visible'&&Date.now()-lastLoad>55e3)load()},60000);
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastLoad>6e4)load()});
 }
 </script>
