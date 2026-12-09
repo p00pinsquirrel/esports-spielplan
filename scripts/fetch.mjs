@@ -50,6 +50,34 @@ async function getPages(path, params, done) {
   return all;
 }
 
+// ---- Runde aus dem Match-Namen ("Grand final: A vs B") ins Deutsche ----
+const ROUNDS = [
+  [/\bgrand finals?\b/gi, 'Finale'],
+  [/\b(3rd|third)[- ]place( match| decider)?\b/gi, 'Spiel um Platz 3'],
+  [/\bsemi-?finals?\b/gi, 'Halbfinale'],
+  [/\bquarter-?finals?\b/gi, 'Viertelfinale'],
+  [/\bround of 16\b/gi, 'Achtelfinale'],
+  [/\bfinals?\b/gi, 'Finale'],
+  [/\bupper bracket\b/gi, 'Upper Bracket'],
+  [/\blower bracket\b/gi, 'Lower Bracket'],
+  [/\bopening match\b/gi, 'Eröffnungsspiel'],
+  [/\belimination match\b/gi, 'Ausscheidungsspiel'],
+  [/\bdecider( match)?\b/gi, 'Entscheidungsspiel'],
+  [/\bwinners?' match\b/gi, 'Winner-Match'],
+  [/\bround (\d+)\b/gi, 'Runde $1'],
+  [/\bgroup stage\b/gi, 'Gruppenphase'],
+  [/\bgroup ([a-z]|\d+)\b/gi, (_, g) => 'Gruppe ' + g.toUpperCase()],
+  [/\bweek (\d+)\b/gi, 'Woche $1'],
+  [/\bday (\d+)\b/gi, 'Tag $1'],
+];
+export function roundOf(name) {
+  const i = (name || '').indexOf(':');
+  if (i < 1) return null;
+  let r = name.slice(0, i).trim();
+  for (const [re, de] of ROUNDS) r = r.replace(re, de);
+  return r.charAt(0).toUpperCase() + r.slice(1);
+}
+
 // ---- Umwandeln in das schlanke Format der Webseite ----
 const startOf = m => m.begin_at || m.scheduled_at;
 
@@ -66,6 +94,7 @@ export function normalize(m, game) {
   return {
     id: `${game}-${m.id}`, game,
     league: m.league?.name || '', serie: m.serie?.full_name || '', stage: m.tournament?.name || '',
+    round: roundOf(m.name),
     tier: m.tournament?.tier || null, bo: m.number_of_games || 1,
     start: startOf(m), status: m.status, score, teams, streams,
     tournamentId: m.tournament_id ?? m.tournament?.id ?? null, rosters: null,
