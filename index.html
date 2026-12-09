@@ -74,12 +74,16 @@ main{padding-top:18px;padding-bottom:48px}
 h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:22px 0 10px;letter-spacing:.2px}
 h2:first-child{margin-top:4px}
 h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
-.m{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:8px;transition:transform .15s}
+.m{display:grid;grid-template-columns:50px 58px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:0 14px 0 0;min-height:68px;margin-bottom:8px;overflow:hidden;transition:transform .15s}
+.gm{align-self:stretch;display:grid;place-items:center;background:var(--c);color:#fff;font:700 16px/1 'Barlow Condensed',sans-serif;letter-spacing:.3px}
+.m>span:nth-child(3){padding-block:12px}
+@media(max-width:380px){.m{grid-template-columns:42px 54px minmax(0,1fr) auto;gap:10px}.gm{font-size:14px}}
 .m:active{transform:scale(.985)}
 .t{font:700 25px/1 'Barlow Condensed',sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .t.ad{font:600 14px/1.1 Barlow,sans-serif;color:var(--mute);white-space:normal}
-.teams{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.teams .vs{color:var(--mute);font-weight:500;margin:0 5px}
+.teams{display:block;font-weight:600;line-height:1.25;margin-bottom:2px}
+.tn{display:inline-block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.teams .vs{color:var(--mute);font-weight:500;margin-right:5px}
 .fav{color:var(--or)}
 .tbd{color:var(--mute);font-style:italic}
 .lg{display:block;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -280,9 +284,9 @@ function renderStrip(scroll){
 const tname=(m,t)=>!t.name?'<span class="tbd">TBD</span>':isFav(m,t)?`<span class="fav">★ ${esc(t.name)}</span>`:esc(t.name);
 function row(m){
   if(m.game==='bike')return `<button class="m${m.status==='finished'?' done':''}" data-id="${esc(m.id)}">
-    <span class="t ad">All day</span>
+    <span class="gm" style="--c:${G.bike.c}">BIKE</span><span class="t ad">All day</span>
     <span><span class="teams">${esc(m.race)}${m.stage==='Monument'?'':' · '+esc(m.stage)}</span>
-    <span class="lg"><i class="tag" style="--c:${G.bike.c}">BIKE</i>${esc([m.stage==='Monument'?'Monument':m.route,m.km?m.km+' km':'',m.type].filter(Boolean).join(' · '))}</span></span>
+    <span class="lg">${esc([m.stage==='Monument'?'Monument':m.route,m.km?m.km+' km':'',m.type].filter(Boolean).join(' · '))}</span></span>
     <span class="st">${m.status==='running'?'<span class="live">TODAY</span>':''}</span></button>`;
   const [a,b]=m.teams;let s;
   if(m.status==='running')s=`<span class="live">LIVE</span>`+(m.score?`<br><b>${+m.score[0]}:${+m.score[1]}</b>`:'');
@@ -290,9 +294,9 @@ function row(m){
   else if(m.status==='postponed')s='Postponed';
   else s=`Bo${+m.bo}`;
   return `<button class="m${m.status==='finished'?' done':''}" data-id="${esc(m.id)}">
-    <span class="t">${esc(fTime.format(new Date(m.start)))}</span>
-    <span><span class="teams">${tname(m,a)}<span class="vs">vs</span>${tname(m,b)}</span>
-    <span class="lg"><i class="tag" style="--c:${G[m.game].c}">${G[m.game].n}</i>${isFinal(m)?'<i class="tag fin">Final</i>':''}${esc([m.round||m.stage,ev(m)].filter(Boolean).join(' · '))}</span></span>
+    <span class="gm" style="--c:${G[m.game].c}">${G[m.game].n}</span><span class="t">${esc(fTime.format(new Date(m.start)))}</span>
+    <span><span class="teams"><span class="tn">${tname(m,a)}</span> <span class="tn"><span class="vs">vs</span>${tname(m,b)}</span></span>
+    <span class="lg">${isFinal(m)?'<i class="tag fin">Final</i>':''}${esc([m.round||m.stage,ev(m)].filter(Boolean).join(' · '))}</span></span>
     <span class="st">${s}</span></button>`;
 }
 const head=(k,n)=>{const d=new Date(k+'T12:00:00Z'),tk=todayKey();const lab=k===tk?'Today':k===key(new Date(Date.now()+864e5))?'Tomorrow':'';
