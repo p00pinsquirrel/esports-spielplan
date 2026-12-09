@@ -28,7 +28,7 @@ const GAMES = {
 };
 
 // ---- API-Zugriff ----
-let requests = 0;
+let requests = 0, rateLeft = null;
 async function get(path, params = {}) {
   const url = new URL(API + path);
   for (const [k, v] of Object.entries(params)) url.searchParams.set(k, v);
@@ -36,6 +36,7 @@ async function get(path, params = {}) {
   requests++;
   if (!res.ok) throw new Error(`${res.status} bei ${path}: ${(await res.text()).slice(0, 200)}`);
   const left = res.headers.get('x-rate-limit-remaining');
+  if (left !== null) rateLeft = Number(left);
   if (left !== null && Number(left) < 50) throw new Error(`Nur noch ${left} Anfragen übrig – Abbruch zum Schutz des Limits`);
   return res.json();
 }
@@ -211,10 +212,10 @@ async function main() {
     await writeFile(T_OUT, JSON.stringify({ updated: new Date().toISOString(), tournaments }) + '\n');
   } catch (e) { console.warn(`Turniere übersprungen, alte Datei bleibt: ${e.message}`); }
   await mkdir('data', { recursive: true });
-  await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), source: 'PandaScore', failed, matches }) + '\n');
+  await writeFile(OUT, JSON.stringify({ updated: new Date().toISOString(), source: 'PandaScore', failed, requests, rateLeft, matches }) + '\n');
   const leagues = Object.fromEntries(Object.entries(seenLeagues).sort(([a], [b]) => a.localeCompare(b)));
   await writeFile('data/leagues.json', JSON.stringify(leagues, null, 1) + '\n');
-  console.log(`Fertig: ${matches.length} Matches, ${requests} API-Anfragen`);
+  console.log(`Fertig: ${matches.length} Matches, ${requests} API-Anfragen, noch ${rateLeft} diese Stunde`);
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
