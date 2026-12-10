@@ -7,7 +7,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const TOKEN = process.env.PANDASCORE_TOKEN;
 const API = 'https://api.pandascore.co';
 const OUT = 'data/matches.json';
-const DAYS_BACK = 3;      // wie weit zurück Ergebnisse angezeigt werden
+const DAYS_BACK = 7;      // wie weit zurück Ergebnisse angezeigt werden
 const DAYS_AHEAD = 32;    // wie weit voraus der Spielplan reicht
 const MAX_PAGES = 15;     // Sicherheitsgrenze pro Abfrage (je 100 Matches)
 const MAX_TOURNAMENTS = 25; // für Lineups: höchstens so viele Turniere pro Lauf
@@ -91,7 +91,10 @@ async function loadGame(game, { slug, keep }) {
   const t = m => Date.parse(startOf(m) || 0);
   const running = await get(`/${slug}/matches/running`, { per_page: 100 });
   const upcoming = await getPages(`/${slug}/matches/upcoming`, { sort: 'begin_at' }, b => t(b.at(-1)) > ahead);
-  const past = await getPages(`/${slug}/matches/past`, { sort: '-begin_at' }, b => t(b.at(-1)) < back);
+  // Vergangene Spiele nur aus dem Zeitfenster holen. Ohne range-Filter lieferte /past auf Seite 1
+  // nur alte Einträge (Abbruch nach 100 Treffern), dadurch kamen nie Ergebnisse an.
+  const iso = ms => new Date(ms).toISOString();
+  const past = await getPages(`/${slug}/matches/past`, { sort: '-begin_at', 'range[begin_at]': `${iso(back)},${iso(now)}` }, b => t(b.at(-1)) < back);
   const seen = new Set();
   const list = [...past, ...running, ...upcoming].filter(m => {
     if (seen.has(m.id) || !startOf(m) || m.status === 'canceled') return false;

@@ -71,6 +71,8 @@ main{padding-top:18px;padding-bottom:48px}
 .seg button{border:0;background:transparent;min-height:40px;padding:0 14px;border-radius:9px;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--or);color:var(--dk)}
 .today{border:1px solid var(--line);background:var(--card);border-radius:12px;min-height:44px;padding:0 14px;font-weight:600}
+@media(max-width:480px){.bar{gap:8px}.seg button{padding:0 9px}.today{padding:0 11px}}
+@media(max-width:380px){.seg button{padding:0 6px;font-size:15px}.today{padding:0 8px;font-size:15px}}
 h2{font:700 22px/1.1 'Barlow Condensed',sans-serif;margin:22px 0 10px;letter-spacing:.2px}
 h2:first-child{margin-top:4px}
 h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
@@ -94,6 +96,12 @@ h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
 .live{display:inline-block;background:#e5242b;color:#fff;font-weight:700;font-size:12px;border-radius:5px;padding:1px 6px;margin-bottom:2px;animation:pulse 1.6s ease-in-out infinite}
 @keyframes pulse{50%{opacity:.55}}
 .m.done .t{color:var(--mute)}
+.rv{display:inline-block;border:1px dashed var(--line);border-radius:8px;padding:3px 8px;font-size:13px;font-weight:700;color:var(--mute);cursor:pointer}
+.rv:hover{border-color:var(--or);color:var(--ink)}
+.score.rvb{font-size:16px;border:2px dashed var(--line);background:transparent;color:var(--mute);border-radius:12px;padding:10px 12px;min-height:44px;cursor:pointer}
+.sub{display:flex;gap:8px;margin:4px 0 6px}
+.sub button{border:2px solid var(--line);background:transparent;color:var(--ink);border-radius:10px;min-height:38px;padding:0 12px;font-weight:700}
+.sub button[aria-pressed=true]{border-color:var(--or);background:var(--or);color:var(--dk)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px 18px;text-align:center;color:var(--mute);margin-top:8px}
 .empty button{margin-top:10px;border:0;background:var(--or);color:var(--dk);border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
 .next{font-size:14px;color:var(--mute);margin:14px 0 0}
@@ -104,7 +112,7 @@ h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
   <section id="vSchedule">
     <div class="bar">
       <div class="seg" id="seg" role="group" aria-label="Range">
-        <button data-view="two">2 weeks</button><button data-view="month">Month</button><button data-view="day">Day</button>
+        <button data-view="two">2 weeks</button><button data-view="month">Month</button><button data-view="day">Day</button><button data-view="results">Results</button>
       </div>
       <button class="today" id="today">Today</button>
     </div>
@@ -245,8 +253,14 @@ const hasFav=m=>(m.teams||[]).some(t=>isFav(m,t));
 const todayKey=()=>key(new Date());
 const st={games:{cs:true,val:true,lol:true,bike:true},fav:false,view:'two',day:todayKey(),tab:location.hash==='#brackets'?'brackets':'schedule'};
 const VIEWS={two:14,month:31};
-try{const s=JSON.parse(localStorage.getItem('esp.v1')||'{}');if(s.games)st.games=Object.assign(st.games,s.games);if(typeof s.fav==='boolean')st.fav=s.fav;if(s.view==='month')st.view='month'}catch(e){}
-const save=()=>{try{localStorage.setItem('esp.v1',JSON.stringify({games:st.games,fav:st.fav,view:st.view}))}catch(e){}};
+st.rr='today';
+/* Spoiler protection: results stay hidden until clicked; revealed match ids are remembered in this browser */
+let revealed=new Set();
+try{revealed=new Set(JSON.parse(localStorage.getItem('esp.rev')||'[]'))}catch(e){}
+const saveRev=()=>{try{const ids=new Set(all().map(m=>m.id));localStorage.setItem('esp.rev',JSON.stringify([...revealed].filter(id=>ids.has(id)).slice(-500)))}catch(e){}};
+const hidden=m=>m.game!=='bike'&&(m.status==='finished'||m.status==='running')&&!!m.score&&!revealed.has(m.id);
+try{const s=JSON.parse(localStorage.getItem('esp.v1')||'{}');if(s.games)st.games=Object.assign(st.games,s.games);if(typeof s.fav==='boolean')st.fav=s.fav;if(s.view==='month'||s.view==='results')st.view=s.view;if(s.rr==='week')st.rr='week'}catch(e){}
+const save=()=>{try{localStorage.setItem('esp.v1',JSON.stringify({games:st.games,fav:st.fav,view:st.view,rr:st.rr}))}catch(e){}};
 
 const all=()=>data.concat(bikes);
 const visible=()=>all().filter(m=>st.games[m.game]&&(!st.fav||m.game==='bike'||hasFav(m))).sort((x,y)=>x.start.localeCompare(y.start));
@@ -271,7 +285,7 @@ function renderChips(){
 
 function renderStrip(scroll){
   const groups=byDay(visible()),tk=todayKey();let h='';
-  for(let off=-2;off<=30;off++){
+  for(let off=-7;off<=30;off++){
     const d=at(off,'12:00'),k=key(d),games=[...new Set((groups[k]||[]).map(m=>m.game))];
     h+=`<button class="day${k<tk?' past':''}" data-day="${k}" aria-current="${st.view==='day'&&k===st.day}" aria-label="${esc(fLong.format(d))}, ${(groups[k]||[]).length} events">
       <span class="w">${k===tk?'Today':esc(fWd.format(d))}</span><span class="n">${esc(fNum.format(d))}</span>
@@ -289,8 +303,9 @@ function row(m){
     <span class="lg">${esc([m.stage==='Monument'?'Monument':m.route,m.km?m.km+' km':'',m.type].filter(Boolean).join(' · '))}</span></span>
     <span class="st">${m.status==='running'?'<span class="live">TODAY</span>':''}</span></button>`;
   const [a,b]=m.teams;let s;
-  if(m.status==='running')s=`<span class="live">LIVE</span>`+(m.score?`<br><b>${+m.score[0]}:${+m.score[1]}</b>`:'');
-  else if(m.status==='finished')s=m.score?`<b>${+m.score[0]}:${+m.score[1]}</b>`:'Finished';
+  const sc=hidden(m)?`<span class="rv" data-reveal="${esc(m.id)}" title="Show result">Result</span>`:m.score?`<b>${+m.score[0]}:${+m.score[1]}</b>`:'';
+  if(m.status==='running')s=`<span class="live">LIVE</span>`+(sc?`<br>${sc}`:'');
+  else if(m.status==='finished')s=sc||'Finished';
   else if(m.status==='postponed')s='Postponed';
   else s=`Bo${+m.bo}`;
   return `<button class="m${m.status==='finished'?' done':''}" data-id="${esc(m.id)}">
@@ -315,6 +330,13 @@ function renderList(){
     if(ms.length){list.innerHTML=head(st.day,ms.length)+ms.map(row).join('');return}
     const next=Object.keys(groups).sort().find(k=>k>st.day);
     list.innerHTML=head(st.day,0)+`<div class="empty">No events on this day${st.fav?' with your favourites':''}.${next?`<br><button data-day="${next}">Next match day: ${esc(fLong.format(new Date(next+'T12:00:00Z')))}</button>`:''}</div>`;
+  }else if(st.view==='results'){
+    const tk=todayKey(),from=st.rr==='week'?key(new Date(Date.now()-6*864e5)):tk;
+    const done=visible().filter(m=>m.game!=='bike'&&m.status==='finished'&&key(new Date(m.start))>=from);
+    const g=byDay(done),ks=Object.keys(g).sort().reverse();
+    const sub=`<div class="sub" role="group" aria-label="Results period"><button data-rr="today" aria-pressed="${st.rr==='today'}">Today</button><button data-rr="week" aria-pressed="${st.rr==='week'}">Last 7 days</button></div>`;
+    list.innerHTML=sub+(ks.length?ks.map(k=>head(k,g[k].length)+g[k].slice().reverse().map(row).join('')).join('')
+      :`<div class="empty">No finished matches ${st.rr==='week'?'in the last 7 days':'today'}${st.fav?' with your favourites':''}.</div>`);
   }else{
     const tk=todayKey(),end=key(new Date(Date.now()+VIEWS[st.view]*864e5)),ks=Object.keys(groups).sort().filter(k=>k>=tk&&k<end);
     const more=st.view==='two'&&Object.keys(groups).some(k=>k>=end)?`<div class="empty"><button data-view="month">Show the next month</button></div>`:'';
@@ -323,7 +345,7 @@ function renderList(){
   }
 }
 
-function renderSeg(){for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.view===st.view)}
+function renderSeg(){for(const b of $('seg').children)b.setAttribute('aria-pressed',b.dataset.view===st.view);$('today').hidden=st.view==='results'}
 
 /* ---- Brackets ---- */
 const tVisible=()=>tours.filter(t=>st.games[t.game]);
@@ -406,7 +428,7 @@ function open(id){
     const [a,b]=m.teams;
     const team=t=>t.name?`<div class="tm${isFav(m,t)?' isfav':''}"><span class="badge" style="--c:${g.c}">${esc(String(t.acr||t.name).slice(0,5))}</span>${esc(t.name)}</div>`
       :`<div class="tm"><span class="badge q">?</span><span class="tbd">TBD</span></div>`;
-    const sc=m.score?`<div class="score">${+m.score[0]}:${+m.score[1]}</div>`:`<div class="score up">vs</div>`;
+    const sc=hidden(m)?`<button class="score rvb" data-reveal="${esc(m.id)}">Show result</button>`:m.score?`<div class="score">${+m.score[0]}:${+m.score[1]}</div>`:`<div class="score up">vs</div>`;
     const stTxt={running:'Live now',finished:'Finished',not_started:'Starts '+rel(d.getTime()),canceled:'Cancelled',postponed:'Postponed'}[m.status]||m.status;
     const streams=m.streams||[],main=streams.find(s=>s.main)||streams[0],others=streams.filter(s=>s!==main);
     const ros=(m.rosters||[]).some(Boolean)?`<h3 class="rh">Registered line-ups</h3><div class="ros">${m.teams.map((t,i)=>`<div><b>${t.name?esc(t.name):'TBD'}</b>${m.rosters[i]?`<ol>${m.rosters[i].map(p=>`<li>${esc(p.name)}${p.role?`<span>${esc(p.role)}</span>`:''}</li>`).join('')}</ol>`:'<p class="more">Not decided yet</p>'}</div>`).join('')}</div>
@@ -424,14 +446,17 @@ function open(id){
     ${others.length?`<p class="more">More streams: ${others.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc((s.lang||host(s.url)).toUpperCase())}</a>`).join(' · ')}</p>`:''}`;
   }
   $('shBody').innerHTML=body;
-  lastFocus=document.activeElement;
+  if(!sheet.classList.contains("open"))lastFocus=document.activeElement;
   sheet.classList.add('open');scrim.classList.add('open');sheet.setAttribute('aria-hidden','false');
   $('close').focus();
 }
 function close(){sheet.classList.remove('open');scrim.classList.remove('open');sheet.setAttribute('aria-hidden','true');lastFocus&&lastFocus.focus()}
 
 document.addEventListener('click',e=>{
+  const r=e.target.closest('[data-reveal]');
+  if(r){e.stopPropagation();revealed.add(r.dataset.reveal);saveRev();render(false);if(sheet.classList.contains('open'))open(r.dataset.reveal);return}
   const t=e.target.closest('button,[data-day]');if(!t)return;
+  if(t.dataset.rr){st.rr=t.dataset.rr;save();renderList();return}
   if(t.dataset.tab){st.tab=t.dataset.tab;history.replaceState(null,'',st.tab==='brackets'?'#brackets':location.pathname);render(true)}
   else if(t.dataset.game){const k=t.dataset.game;st.games[k]=!st.games[k];if(!Object.values(st.games).some(Boolean))st.games[k]=true;save();render()}
   else if('fav' in t.dataset){st.fav=!st.fav;save();render()}
