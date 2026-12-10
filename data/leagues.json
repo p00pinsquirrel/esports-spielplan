@@ -1,10 +1,14 @@
 {
+ "cs | CCT Europe | Series #15 2026 | Stufe c": {
+  "matches": 18,
+  "angezeigt": false
+ },
  "cs | CCT Europe | Series #16 2026 | Stufe c": {
-  "matches": 15,
+  "matches": 38,
   "angezeigt": false
  },
  "cs | CROSSFIRE | Season 7 2026 | Stufe d": {
-  "matches": 2,
+  "matches": 6,
   "angezeigt": false
  },
  "cs | DACH CS Masters | Season 6 2026 | Stufe d": {
@@ -12,47 +16,83 @@
   "angezeigt": false
  },
  "cs | ESEA | Advanced Europe season 59 2026 | Stufe d": {
-  "matches": 4,
+  "matches": 8,
   "angezeigt": false
  },
  "cs | ESL Challenger League | Asia Cup #4 season 52 2026 | Stufe d": {
-  "matches": 1,
-  "angezeigt": false
- },
- "cs | ESL Challenger League | North America Cup #4 season 52 2026 | Stufe c": {
-  "matches": 1,
-  "angezeigt": false
- },
- "cs | ESL Challenger League | Oceania Cup #4 season 52 2026 | Stufe d": {
-  "matches": 1,
-  "angezeigt": false
- },
- "cs | ESL Challenger League | South America Cup #4 season 52 2026 | Stufe c": {
-  "matches": 1,
-  "angezeigt": false
- },
- "cs | European Pro League | Season 11 2026 | Stufe d": {
   "matches": 25,
   "angezeigt": false
  },
- "cs | Gamers Club Liga Série A | December 2026 | Stufe d": {
+ "cs | ESL Challenger League | Europe Cup #13 season 52 2026 | Stufe c": {
+  "matches": 26,
+  "angezeigt": false
+ },
+ "cs | ESL Challenger League | Europe Cup #14 season 52 2026 | Stufe c": {
+  "matches": 28,
+  "angezeigt": false
+ },
+ "cs | ESL Challenger League | North America Cup #4 season 52 2026 | Stufe c": {
+  "matches": 30,
+  "angezeigt": false
+ },
+ "cs | ESL Challenger League | Oceania Cup #4 season 52 2026 | Stufe d": {
+  "matches": 15,
+  "angezeigt": false
+ },
+ "cs | ESL Challenger League | South America Cup #4 season 52 2026 | Stufe c": {
+  "matches": 28,
+  "angezeigt": false
+ },
+ "cs | European Pro League | Season 11 2026 | Stufe d": {
+  "matches": 32,
+  "angezeigt": false
+ },
+ "cs | European Pro League | Series 11 Closed Qualifier 2026 | Stufe d": {
   "matches": 3,
   "angezeigt": false
  },
+ "cs | Gamers Club Liga Série A | December 2026 | Stufe d": {
+  "matches": 20,
+  "angezeigt": false
+ },
  "cs | PGL Major | Singapore 2026 | Stufe s": {
-  "matches": 7,
+  "matches": 26,
   "angezeigt": true
+ },
+ "cs | ROG Journey | Winter 2026 | Stufe b": {
+  "matches": 7,
+  "angezeigt": false
+ },
+ "cs | ROG Journey | Winter 2026 | Stufe c": {
+  "matches": 3,
+  "angezeigt": false
  },
  "cs | Svenska Cupen | 2026 | Stufe d": {
   "matches": 14,
   "angezeigt": false
  },
+ "cs | Svenska Elitserien | Fall 2026 | Stufe d": {
+  "matches": 14,
+  "angezeigt": false
+ },
  "cs | United21 | Season 59 2026 | Stufe d": {
+  "matches": 11,
+  "angezeigt": false
+ },
+ "lol | Nova Series | 2026 | Stufe d": {
   "matches": 1,
   "angezeigt": false
  },
  "lol | Prime League 2nd Division | Fall 2026 | Stufe d": {
-  "matches": 2,
+  "matches": 4,
+  "angezeigt": false
+ },
+ "lol | Red Bull League of Its Own | 2026 | Stufe c": {
+  "matches": 6,
+  "angezeigt": false
+ },
+ "val | Esports Shanghai Masters | 2026 | Stufe b": {
+  "matches": 3,
   "angezeigt": false
  },
  "val | Project Blender | Phase 3 2026 | Stufe c": {
@@ -64,7 +104,7 @@
   "angezeigt": false
  },
  "val | Spike Series | Convergence EMEA - DACH 2026 | Stufe d": {
-  "matches": 1,
+  "matches": 8,
   "angezeigt": false
  },
  "val | VALORANT Radiant International Invitational | 2026 | Stufe c": {
@@ -75,16 +115,56 @@
   "matches": 1,
   "angezeigt": true
  },
+ "val | VCT | Americas Kickoff: Brazil Qualifier 2027 | Stufe c": {
+  "matches": 6,
+  "angezeigt": true
+ },
  "val | VCT | Americas Kickoff: Last Chance Qualifier 2027 | Stufe c": {
   "matches": 4,
   "angezeigt": true
  },
+ "val | VCT | Americas Kickoff: LATAM North - Qualifier 2027 | Stufe c": {
+  "matches": 4,
+  "angezeigt": true
+ },
+ "val | VCT | Americas Kickoff: LATAM South - Qualifier 2027 | Stufe c": {
+  "matches": 4,
+  "angezeigt": true
+ },
+ "val | VCT | Americas Kickoff: North America Qualifier 2027 | Stufe c": {
+  "matches": 6,
+  "angezeigt": true
+ },
+ "val | VCT | EMEA Kickoff: Europe - Qualifier 2027 | Stufe c": {
+  "matches": 6,
+  "angezeigt": true
+ },
+ "val | VCT | EMEA Kickoff: Middle East & North Africa Qualifier 2027 | Stufe d": {
+  "matches": 1,
+  "angezeigt": true
+ },
+ "val | VCT | EMEA Kickoff: Türkiye - Qualifier 2027 | Stufe c": {
+  "matches": 4,
+  "angezeigt": true
+ },
  "val | VCT | Pacific Kickoff: Japan - Qualifier 2027 | Stufe d": {
-  "matches": 3,
+  "matches": 10,
+  "angezeigt": true
+ },
+ "val | VCT | Pacific Kickoff: Korea Closed Qualifier 2027 | Stufe c": {
+  "matches": 4,
+  "angezeigt": true
+ },
+ "val | VCT | Pacific Kickoff: Rest of SEA Closed Qualifier 2 2027 | Stufe d": {
+  "matches": 10,
   "angezeigt": true
  },
  "val | VCT | Pacific Kickoff: Southeast Asia - Qualifier 2027 | Stufe d": {
-  "matches": 5,
+  "matches": 14,
+  "angezeigt": true
+ },
+ "val | VCT | Pacific Kickoff: Thailand Closed Qualifier 2 2027 | Stufe d": {
+  "matches": 8,
   "angezeigt": true
  }
 }
