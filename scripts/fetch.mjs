@@ -15,14 +15,20 @@ const MAX_TOURNAMENTS = 25; // für Lineups: höchstens so viele Turniere pro La
 // ---- Welche Wettbewerbe gezeigt werden: hier anpassen ----
 const text = m => [m.league?.name, m.serie?.full_name, m.tournament?.name].join(' ');
 const NOT_TIER1 = /challengers|ascension|game changers|academy|premier|qualifier|\bcl\b/i;
+// Valorant-Off-Season-Events, die trotz niedriger PandaScore-Stufe gezeigt werden (Namen einfach ergänzen)
+const VAL_EXTRA = /radiant international|red bull home ground/i;
 const seenLeagues = {}; // Übersicht aller gefundenen Wettbewerbe → data/leagues.json (zum Feintunen der Filter)
 
 const GAMES = {
   // CS2: nur Turniere der Stufe S und A (Majors, BLAST, IEM, PGL, ESL Pro League …)
   cs:  { slug: 'csgo', keep: m => ['s', 'a'].includes(m.tournament?.tier) },
-  // Valorant: alles unter "VCT" (Partnerligen, Kickoffs inkl. Qualifier & Playoffs, Masters, Champions)
-  // + alle Turniere der Stufe S/A + das Radiant International Invitational; ohne Game Changers
-  val: { slug: 'valorant', keep: m => (m.league?.name === 'VCT' || ['s', 'a'].includes(m.tournament?.tier) || /radiant international/i.test(text(m))) && !/game changers/i.test(text(m)) },
+  // Valorant: "VCT" nur Stufe S/A/B und ohne Qualifier (Partnerligen, Kickoff-Hauptevents, Masters, Champions)
+  // + alle Turniere der Stufe S/A + ausgewählte Off-Season-Events (VAL_EXTRA); ohne Game Changers
+  val: { slug: 'valorant', keep: m => (
+      (m.league?.name === 'VCT' && ['s', 'a', 'b'].includes(m.tournament?.tier) && !/qualifier/i.test(text(m)))
+      || ['s', 'a'].includes(m.tournament?.tier)
+      || VAL_EXTRA.test(text(m))
+    ) && !/game changers/i.test(text(m)) },
   // LoL: LCK, LEC, LCS, LPL + First Stand, MSI, Worlds
   lol: { slug: 'lol', keep: m => /^(lck|lec|lcs|lpl)\b|first stand|msi|mid-season|worlds|world championship/i.test(m.league?.name || '') && !NOT_TIER1.test(text(m)) },
 };
