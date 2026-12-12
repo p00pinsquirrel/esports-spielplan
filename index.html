@@ -104,6 +104,9 @@ h2 small{font:500 14px Barlow,sans-serif;color:var(--mute);margin-left:6px}
 .sub button[aria-pressed=true]{border-color:var(--or);background:var(--or);color:var(--dk)}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:14px;padding:22px 18px;text-align:center;color:var(--mute);margin-top:8px}
 .empty button{margin-top:10px;border:0;background:var(--or);color:var(--dk);border-radius:12px;min-height:44px;padding:0 16px;font-weight:700}
+.now{display:flex;align-items:center;gap:8px;margin:2px 0 10px}
+.now b{background:var(--or);color:var(--dk);font:700 13px/1 Barlow,sans-serif;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.now i{flex:1;height:2px;background:var(--or);border-radius:2px}
 .next{font-size:14px;color:var(--mute);margin:14px 0 0}
 .next b{color:var(--ink)}
 .note{font-size:13px;color:var(--mute);margin-top:26px;text-align:center}
@@ -317,6 +320,19 @@ function row(m){
 const head=(k,n)=>{const d=new Date(k+'T12:00:00Z'),tk=todayKey();const lab=k===tk?'Today':k===key(new Date(Date.now()+864e5))?'Tomorrow':'';
   return `<h2>${lab?lab+' · ':''}${esc(fLong.format(d))}<small>${n} ${n===1?'event':'events'}</small></h2>`};
 
+/* Rows of one day; on today, an orange "Now" line sits before the first match that has not started yet.
+   Cycling races count as all day, so they never decide where the line goes. */
+function dayRows(k,ms){
+  const h=ms.map(row);
+  if(k===todayKey()){
+    const now=Date.now(),t=fTime.format(new Date(now));
+    let i=ms.findIndex(m=>m.game!=='bike'&&new Date(m.start).getTime()>now);
+    if(i<0)i=ms.length;
+    h.splice(i,0,`<div class="now" role="separator" aria-label="Now, ${esc(t)}"><b>Now · ${esc(t)}</b><i></i></div>`);
+  }
+  return h.join('');
+}
+
 function nextBike(fromKey){
   if(!st.games.bike)return '';
   const n=bikes.find(b=>key(new Date(b.start))>=fromKey);
@@ -327,7 +343,7 @@ function renderList(){
   const groups=byDay(visible());
   if(st.view==='day'){
     const ms=groups[st.day]||[];
-    if(ms.length){list.innerHTML=head(st.day,ms.length)+ms.map(row).join('');return}
+    if(ms.length){list.innerHTML=head(st.day,ms.length)+dayRows(st.day,ms);return}
     const next=Object.keys(groups).sort().find(k=>k>st.day);
     list.innerHTML=head(st.day,0)+`<div class="empty">No events on this day${st.fav?' with your favourites':''}.${next?`<br><button data-day="${next}">Next match day: ${esc(fLong.format(new Date(next+'T12:00:00Z')))}</button>`:''}</div>`;
   }else if(st.view==='results'){
@@ -341,7 +357,7 @@ function renderList(){
     const tk=todayKey(),end=key(new Date(Date.now()+VIEWS[st.view]*864e5)),ks=Object.keys(groups).sort().filter(k=>k>=tk&&k<end);
     const more=st.view==='two'&&Object.keys(groups).some(k=>k>=end)?`<div class="empty"><button data-view="month">Show the next month</button></div>`:'';
     const bikeIn=ks.some(k=>groups[k].some(m=>m.game==='bike'));
-    list.innerHTML=(ks.length?ks.map(k=>head(k,groups[k].length)+groups[k].map(row).join('')).join(''):`<div class="empty">No matching events in this period.</div>`)+more+(bikeIn?'':nextBike(end));
+    list.innerHTML=(ks.length?ks.map(k=>head(k,groups[k].length)+dayRows(k,groups[k])).join(''):`<div class="empty">No matching events in this period.</div>`)+more+(bikeIn?'':nextBike(end));
   }
 }
 
