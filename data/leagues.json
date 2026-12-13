@@ -107,12 +107,8 @@
   "matches": 16,
   "angezeigt": false
  },
- "lol | Nova Series | 2026 | Stufe d": {
-  "matches": 1,
-  "angezeigt": false
- },
  "lol | Prime League 2nd Division | Fall 2026 | Stufe d": {
-  "matches": 4,
+  "matches": 3,
   "angezeigt": false
  },
  "val | Gwangju Esports Series | 2026 | Stufe b": {
@@ -128,7 +124,7 @@
   "angezeigt": true
  },
  "val | Spike Series | Convergence EMEA - DACH 2026 | Stufe d": {
-  "matches": 8,
+  "matches": 7,
   "angezeigt": false
  },
  "val | VALORANT Radiant International Invitational | 2026 | Stufe c": {
@@ -156,10 +152,6 @@
   "angezeigt": false
  },
  "val | VCT | Americas Kickoff: North America Qualifier 2027 | Stufe c": {
-  "matches": 1,
-  "angezeigt": false
- },
- "val | VCT | EMEA Kickoff: Middle East & North Africa Qualifier 2027 | Stufe d": {
   "matches": 1,
   "angezeigt": false
  },
