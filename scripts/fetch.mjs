@@ -16,14 +16,14 @@ const MAX_TOURNAMENTS = 25; // für Lineups: höchstens so viele Turniere pro La
 const text = m => [m.league?.name, m.serie?.full_name, m.tournament?.name].join(' ');
 const NOT_TIER1 = /challengers|ascension|game changers|academy|premier|qualifier|\bcl\b/i;
 // Valorant-Off-Season-Events, die trotz niedriger PandaScore-Stufe gezeigt werden (Namen einfach ergänzen)
-const VAL_EXTRA = /radiant international|red bull home ground/i;
+const VAL_EXTRA = /radiant international|red bull home ground|project blender/i;
 const seenLeagues = {}; // Übersicht aller gefundenen Wettbewerbe → data/leagues.json (zum Feintunen der Filter)
 
 const GAMES = {
   // CS2: nur Turniere der Stufe S und A (Majors, BLAST, IEM, PGL, ESL Pro League …)
   cs:  { slug: 'csgo', keep: m => ['s', 'a'].includes(m.tournament?.tier) },
   // Valorant: "VCT" nur Stufe S/A/B und ohne Qualifier (Partnerligen, Kickoff-Hauptevents, Masters, Champions)
-  // + alle Turniere der Stufe S/A + ausgewählte Off-Season-Events (VAL_EXTRA); ohne Game Changers
+  // + alle Turniere der Stufe S/A + ausgewählte Off-Season-Events (VAL_EXTRA, u. a. Project Blender); ohne Game Changers
   val: { slug: 'valorant', keep: m => (
       (m.league?.name === 'VCT' && ['s', 'a', 'b'].includes(m.tournament?.tier) && !/qualifier/i.test(text(m)))
       || ['s', 'a'].includes(m.tournament?.tier)
