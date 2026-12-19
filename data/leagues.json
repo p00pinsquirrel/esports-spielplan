@@ -56,7 +56,7 @@
   "angezeigt": false
  },
  "cs | European Pro League | Season 11 2026 | Stufe d": {
-  "matches": 19,
+  "matches": 18,
   "angezeigt": false
  },
  "cs | eXTREMESLAND | Stage 1 2026 | Stufe d": {
@@ -142,10 +142,6 @@
  "val | TESFED Turkish Cup | 2026 | Stufe d": {
   "matches": 16,
   "angezeigt": false
- },
- "val | VALORANT Radiant International Invitational | 2026 | Stufe c": {
-  "matches": 1,
-  "angezeigt": true
  },
  "val | VCT | Americas Kickoff - LATAM Final 2027 | Stufe c": {
   "matches": 1,
