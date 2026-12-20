@@ -151,12 +151,24 @@
   "matches": 1,
   "angezeigt": false
  },
+ "val | VCT | Americas Kickoff 2027 | Stufe a": {
+  "matches": 8,
+  "angezeigt": true
+ },
  "val | VCT | Americas Kickoff: Last Chance Qualifier 2027 | Stufe c": {
   "matches": 4,
   "angezeigt": false
  },
+ "val | VCT | EMEA Kickoff 2027 | Stufe a": {
+  "matches": 8,
+  "angezeigt": true
+ },
  "val | VCT | Pacific Kickoff - Last Chance Qualifier 2026 | Stufe d": {
   "matches": 6,
   "angezeigt": false
+ },
+ "val | VCT | Pacific Kickoff 2027 | Stufe b": {
+  "matches": 18,
+  "angezeigt": true
  }
 }
