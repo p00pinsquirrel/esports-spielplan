@@ -19,9 +19,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # ref: main = neuesten Stand holen, nicht den Commit vom Auslösezeitpunkt (Runs können in der Warteschlange hängen)
+      - uses: actions/checkout@v5
+        with:
+          ref: main
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v5
         with:
           node-version: 22
 
@@ -34,7 +37,20 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if git diff --cached --quiet; then echo "Keine Änderung"; exit 0; fi
-          git commit -m "Spielplan-Update"
-          git push
+          commit_data() {
+            git add data/
+            if git diff --cached --quiet; then echo "Keine Änderung"; exit 0; fi
+            git commit -q -m "Spielplan-Update"
+          }
+          commit_data
+          # Push abgelehnt = main ist inzwischen weiter (anderer Lauf war schneller).
+          # Dann unseren Commit auf den neuesten Stand setzen: nur data/ von uns, alles andere von main.
+          for i in 1 2 3; do
+            git push && exit 0
+            echo "main hat sich bewegt – neuer Versuch ($i/3)"
+            sleep $((i * 5))
+            git fetch -q --depth=1 origin main
+            git reset -q --mixed FETCH_HEAD
+            commit_data
+          done
+          exit 1
