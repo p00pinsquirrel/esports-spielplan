@@ -27,10 +27,6 @@
   "matches": 5,
   "angezeigt": false
  },
- "cs | eXTREMESLAND | Stage 2 2026 | Stufe d": {
-  "matches": 1,
-  "angezeigt": false
- },
  "cs | GLuck Community RAVE | 2026 | Stufe d": {
   "matches": 16,
   "angezeigt": false
@@ -80,7 +76,7 @@
   "angezeigt": true
  },
  "val | VCT | Pacific Kickoff 2027 | Stufe b": {
-  "matches": 25,
+  "matches": 26,
   "angezeigt": true
  }
 }
