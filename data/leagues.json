@@ -35,10 +35,6 @@
   "matches": 16,
   "angezeigt": false
  },
- "cs | IESF World Championship | 2026 | Stufe d": {
-  "matches": 1,
-  "angezeigt": false
- },
  "cs | LG UltraGear Cup | 2026 | Stufe d": {
   "matches": 14,
   "angezeigt": false
@@ -68,7 +64,7 @@
   "angezeigt": true
  },
  "val | SEN City Classic | 2026 | Stufe c": {
-  "matches": 3,
+  "matches": 2,
   "angezeigt": false
  },
  "val | Spike Series | Convergence EMEA - Türkiye 2026 | Stufe d": {
