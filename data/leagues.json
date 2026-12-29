@@ -35,6 +35,10 @@
   "matches": 7,
   "angezeigt": false
  },
+ "cs | United21 | Christmas Cup season 2 2026 | Stufe d": {
+  "matches": 14,
+  "angezeigt": false
+ },
  "cs | United21 | Season 60 2026 | Stufe d": {
   "matches": 10,
   "angezeigt": false
@@ -72,7 +76,7 @@
   "angezeigt": true
  },
  "val | VCT | Pacific Kickoff 2027 | Stufe b": {
-  "matches": 29,
+  "matches": 30,
   "angezeigt": true
  }
 }
